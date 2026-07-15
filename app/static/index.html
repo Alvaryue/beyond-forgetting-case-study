@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="遗忘之外：由用户确认事实的本地优先 AI 个人决策记忆校准器"
+    />
+    <title>遗忘之外｜个人决策记忆校准器</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <nav class="topbar" aria-label="产品导航">
+          <a class="brand" href="#top" aria-label="返回顶部">
+            <span class="brand-mark" aria-hidden="true">外</span>
+            <span>遗忘之外</span>
+          </a>
+          <div class="privacy-pill"><span class="dot"></span>本地运行 · 合成数据可演示</div>
+        </nav>
+
+        <div class="hero-grid" id="top">
+          <div>
+            <p class="eyebrow">BEYOND FORGETTING / LOCAL PROTOTYPE</p>
+            <h1>AI 可以发现冲突，<br />事实仍由人确认。</h1>
+            <p class="hero-copy">
+              把不同时期的聊天、笔记和计划放回来源与时间里。系统提出问题，用户根据证据校准，最后得到一份当前决策档案。
+            </p>
+            <div class="hero-actions">
+              <button class="button primary" id="load-demo">载入合成案例</button>
+              <a class="button quiet" href="#import-section">导入自己的测试文本</a>
+            </div>
+          </div>
+          <aside class="principle-card" aria-label="产品原则">
+            <span class="card-index">01</span>
+            <p class="principle-title">用户确认原则</p>
+            <p>
+              模型生成的内容默认是候选解释。没有用户确认，它不会被标记为个人事实。
+            </p>
+            <div class="mini-flow" aria-label="核心流程">
+              <span>来源</span><i></i><span>冲突</span><i></i><span>校准</span><i></i><span>档案</span>
+            </div>
+          </aside>
+        </div>
+      </header>
+
+      <main>
+        <section class="workflow" aria-label="产品步骤">
+          <div class="step-rail">
+            <a href="#import-section"><b>01</b><span>导入</span></a>
+            <a href="#sources-section"><b>02</b><span>来源</span></a>
+            <a href="#conflicts-section"><b>03</b><span>冲突</span></a>
+            <a href="#conflicts-section"><b>04</b><span>校准</span></a>
+            <a href="#brief-section"><b>05</b><span>档案</span></a>
+          </div>
+
+          <div class="workspace">
+            <section class="panel" id="import-section">
+              <div class="section-heading">
+                <div><span class="section-number">01</span><h2>导入材料</h2></div>
+                <p>原始内容写入本机 SQLite，不会上传到外部服务。</p>
+              </div>
+
+              <div class="import-grid">
+                <form id="text-form" class="input-card">
+                  <label for="source-title">来源标题</label>
+                  <input id="source-title" name="title" value="我的测试记录" maxlength="80" />
+                  <label for="source-date">记录时间</label>
+                  <input id="source-date" name="captured_at" type="month" value="2026-07" />
+                  <label for="source-text">粘贴文本</label>
+                  <textarea
+                    id="source-text"
+                    name="text"
+                    rows="8"
+                    placeholder="示例：[2026-07][事实] 我还没有确定目标院校。"
+                  ></textarea>
+                  <button class="button dark" type="submit">保存到本地</button>
+                </form>
+
+                <div class="upload-card">
+                  <span class="upload-icon" aria-hidden="true">＋</span>
+                  <h3>导入文件</h3>
+                  <p>支持 Markdown、TXT、PDF，单个文件不超过 12MB。</p>
+                  <label class="button quiet file-button" for="file-input">选择文件</label>
+                  <input id="file-input" type="file" accept=".md,.markdown,.txt,.pdf" />
+                  <p class="file-status" id="file-status">尚未选择文件</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel" id="sources-section">
+              <div class="section-heading">
+                <div><span class="section-number">02</span><h2>来源记录</h2></div>
+                <button class="button quiet compact" id="analyze">开始分析</button>
+              </div>
+              <div class="empty-state" id="sources-empty">
+                还没有来源。可以先载入合成案例，或导入一段测试文本。
+              </div>
+              <div class="source-list" id="source-list"></div>
+            </section>
+
+            <section class="panel" id="conflicts-section">
+              <div class="section-heading">
+                <div><span class="section-number">03–04</span><h2>冲突与校准</h2></div>
+                <p>系统负责提出问题，不替用户宣布真相。</p>
+              </div>
+              <div class="empty-state" id="conflicts-empty">
+                完成来源分析后，这里会显示需要用户确认的冲突。
+              </div>
+              <div class="conflict-list" id="conflict-list"></div>
+            </section>
+
+            <section class="panel brief-panel" id="brief-section">
+              <div class="section-heading">
+                <div><span class="section-number">05</span><h2>当前决策档案</h2></div>
+                <button class="button quiet compact" id="refresh-brief">刷新档案</button>
+              </div>
+              <div class="brief-progress" id="brief-progress">尚未开始校准</div>
+              <div class="brief-grid" id="brief-grid">
+                <article><h3>已确认事实</h3><ul id="confirmed-list"><li>等待用户确认</li></ul></article>
+                <article><h3>仍待核验</h3><ul id="open-list"><li>等待分析</li></ul></article>
+                <article><h3>过期信息</h3><ul id="outdated-list"><li>尚无</li></ul></article>
+                <article class="next-actions"><h3>下一步核验动作</h3><ul id="actions-list"><li>先导入材料</li></ul></article>
+              </div>
+            </section>
+
+            <section class="danger-zone" aria-label="清理本地数据">
+              <div>
+                <h2>清空本地项目</h2>
+                <p>删除所有来源、陈述、冲突和校准结果。此操作不可撤销。</p>
+              </div>
+              <button class="button danger" id="clear-project">删除全部本地数据</button>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>遗忘之外 · AdventureX 2026 Prototype</span>
+        <span>公开演示仅使用合成数据</span>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
+
