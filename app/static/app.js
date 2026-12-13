@@ -123,9 +123,9 @@ async function refreshAll() {
 
 $("#load-demo").addEventListener("click", async () => {
   try {
-    await api("/api/demo/load", { method: "POST", body: "{}" });
+    const { source } = await api("/api/demo/load", { method: "POST", body: "{}" });
     await refreshAll();
-    toast("合成案例已载入，本地真实资料未被读取");
+    toast(source.duplicate ? "案例已在项目中，原有进度已保留" : "已载入虚构案例。点击「开始分析」继续。");
     $("#sources-section").scrollIntoView({ behavior: "smooth" });
   } catch (error) {
     toast(error.message, true);
@@ -185,7 +185,12 @@ $("#file-input").addEventListener("change", async (event) => {
 
 $("#analyze").addEventListener("click", async () => {
   try {
-    const result = await api("/api/analyze", { method: "POST", body: "{}" });
+    const { progress } = await api("/api/brief");
+    const reset = progress.resolved_conflicts > 0;
+    if (reset && !window.confirm("重新分析将清除已做的校准，保留原始资料。确定重做吗？")) return;
+    const result = await api("/api/analyze", {
+      method: "POST", body: JSON.stringify({ reset_resolutions: reset }),
+    });
     await refreshConflicts();
     await refreshBrief();
     toast(`已整理 ${result.claims} 条陈述，发现 ${result.conflicts} 处待校准内容`);

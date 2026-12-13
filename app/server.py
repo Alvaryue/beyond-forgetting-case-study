@@ -108,17 +108,17 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 self._json({"source": source}, HTTPStatus.CREATED)
             elif path == "/api/demo/load":
-                REPOSITORY.clear()
                 demo = (ROOT / "examples" / "synthetic-student.md").read_text(encoding="utf-8")
                 source = REPOSITORY.add_source(
                     title="合成学生档案：考研还是先就业",
                     text=demo,
                     source_type="md",
                     captured_at="2026-07",
+                    demo_only=True,
                 )
-                self._json({"source": source}, HTTPStatus.CREATED)
+                self._json({"source": source}, HTTPStatus.OK if source["duplicate"] else HTTPStatus.CREATED)
             elif path == "/api/analyze":
-                self._json(REPOSITORY.analyze())
+                self._json(REPOSITORY.analyze(reset_resolutions=payload.get("reset_resolutions") is True))
             elif path.startswith("/api/conflicts/") and path.endswith("/resolve"):
                 conflict_id = int(path.split("/")[3])
                 self._json(REPOSITORY.resolve_conflict(conflict_id, payload))

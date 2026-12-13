@@ -133,13 +133,21 @@ class Repository:
             connection.execute("DELETE FROM sources")
 
     def add_source(
-        self, *, title: str, text: str, source_type: str = "text", captured_at: str = "时间未知"
+        self, *, title: str, text: str, source_type: str = "text", captured_at: str = "时间未知",
+        demo_only: bool = False,
     ) -> dict[str, Any]:
         cleaned = text.strip()
         if len(cleaned) < 6:
             raise ValueError("内容太短，至少需要 6 个字符")
         digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
         with self._connect() as connection:
+            if demo_only:
+                # Check and write in the same transaction, including concurrent imports.
+                connection.execute("BEGIN IMMEDIATE")
+                if connection.execute(
+                    "SELECT 1 FROM sources WHERE text_hash <> ? LIMIT 1", (digest,)
+                ).fetchone():
+                    raise ValueError("已有资料，未载入案例。请按 README 使用独立的测试库。")
             existing = connection.execute(
                 "SELECT * FROM sources WHERE text_hash = ?", (digest,)
             ).fetchone()
@@ -171,8 +179,13 @@ class Repository:
             (json.dumps(claim_ids, ensure_ascii=False), reason, question),
         )
 
-    def analyze(self) -> dict[str, int]:
+    def analyze(self, *, reset_resolutions: bool = False) -> dict[str, int]:
         with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            if not reset_resolutions and connection.execute(
+                "SELECT 1 FROM conflicts WHERE resolution IS NOT NULL AND resolution <> '' LIMIT 1"
+            ).fetchone():
+                raise ValueError("已有校准记录，本次未重新分析。刷新页面后可确认是否重做。")
             connection.execute("DELETE FROM conflicts")
             connection.execute("DELETE FROM claims")
             sources = connection.execute("SELECT * FROM sources ORDER BY id").fetchall()
