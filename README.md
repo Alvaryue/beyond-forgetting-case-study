@@ -119,3 +119,14 @@ python app\server.py
 - [用户测试脚本](docs/user-test-script.md)
 - [合成案例](examples/synthetic-student.md)
 
+## 测试
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest tests -q
+```
+
+## 许可
+
+本项目代码采用 [MIT License](LICENSE)。仓库内的案例与测试材料均为虚构合成数据。
+
